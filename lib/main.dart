@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'services/database_helper.dart';
+import 'services/auth_service.dart';
 import 'models/note.dart';
 import 'screens/note_form_screen.dart'; // We will create this next
 
@@ -21,13 +22,131 @@ class SecureNotesApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF174C4F)),
         scaffoldBackgroundColor: const Color(0xFFF4F7F7),
       ),
-      home: const NotesListScreen(),
+      home: const AuthGateScreen(),
+    );
+  }
+}
+
+class AuthGateScreen extends StatefulWidget {
+  const AuthGateScreen({super.key});
+
+  @override
+  State<AuthGateScreen> createState() => _AuthGateScreenState();
+}
+
+class _AuthGateScreenState extends State<AuthGateScreen> with WidgetsBindingObserver {
+  bool _isAuthenticated = false;
+  bool _isAuthenticating = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _authenticate();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted) return;
+
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      setState(() {
+        _isAuthenticated = false;
+      });
+    }
+
+    if (state == AppLifecycleState.resumed && !_isAuthenticating && !_isAuthenticated) {
+      _authenticate();
+    }
+  }
+
+  Future<void> _authenticate() async {
+    if (_isAuthenticating) return;
+
+    setState(() {
+      _isAuthenticating = true;
+      _errorMessage = null;
+    });
+
+    final result = await AuthService.instance.authenticate();
+    if (!mounted) return;
+
+    setState(() {
+      _isAuthenticated = result.isAuthenticated;
+      _isAuthenticating = false;
+      _errorMessage = result.isAuthenticated ? null : result.message;
+    });
+  }
+
+  void _lockNow() {
+    setState(() {
+      _isAuthenticated = false;
+      _errorMessage = 'Session locked. Authenticate to continue.';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isAuthenticated) {
+      return NotesListScreen(onLockRequested: _lockNow);
+    }
+
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.lock_outline_rounded, size: 64, color: Color(0xFF174C4F)),
+              const SizedBox(height: 16),
+              const Text(
+                'Secure Notes Locked',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _errorMessage ?? 'Authenticate with fingerprint or face recognition to continue.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.black87),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _isAuthenticating ? null : _authenticate,
+                  icon: _isAuthenticating
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.fingerprint),
+                  label: Text(_isAuthenticating ? 'Authenticating...' : 'Unlock Notes'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
 
 class NotesListScreen extends StatefulWidget {
-  const NotesListScreen({super.key});
+  final VoidCallback? onLockRequested;
+
+  const NotesListScreen({super.key, this.onLockRequested});
 
   @override
   State<NotesListScreen> createState() => _NotesListScreenState();
@@ -43,6 +162,11 @@ class _NotesListScreenState extends State<NotesListScreen> {
       appBar: AppBar(
         title: const Text("My Secure Notes", style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.lock),
+            onPressed: widget.onLockRequested,
+            tooltip: "Lock Notes",
+          ),
           IconButton(
             icon: const Icon(Icons.delete_sweep, color: Colors.red),
             onPressed: () => _confirmDeleteAll(context),
@@ -76,8 +200,10 @@ class _NotesListScreenState extends State<NotesListScreen> {
                   child: const Icon(Icons.delete, color: Colors.white),
                 ),
                 onDismissed: (direction) async {
+                  final messenger = ScaffoldMessenger.of(context);
                   await DatabaseHelper.instance.deleteNote(note.id!);
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  if (!mounted) return;
+                  messenger.showSnackBar(
                     SnackBar(content: Text("${note.title} deleted")),
                   );
                 },
@@ -92,6 +218,7 @@ class _NotesListScreenState extends State<NotesListScreen> {
                         context,
                         MaterialPageRoute(builder: (context) => NoteFormScreen(note: note)),
                       );
+                      if (!mounted) return;
                       _refresh();
                     },
                   ),
@@ -108,6 +235,7 @@ class _NotesListScreenState extends State<NotesListScreen> {
             context,
             MaterialPageRoute(builder: (context) => const NoteFormScreen()),
           );
+          if (!mounted) return;
           _refresh();
         },
         child: const Icon(Icons.add),
@@ -125,8 +253,11 @@ class _NotesListScreenState extends State<NotesListScreen> {
           TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
           TextButton(
             onPressed: () async {
+              final navigator = Navigator.of(context);
               await DatabaseHelper.instance.deleteAllNotes();
-              if (mounted) Navigator.pop(context);
+              if (!context.mounted) return;
+              navigator.pop();
+              if (!mounted) return;
               _refresh();
             },
             child: const Text("Delete All", style: TextStyle(color: Colors.red)),
