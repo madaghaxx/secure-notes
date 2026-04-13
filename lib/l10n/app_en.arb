@@ -1,0 +1,41 @@
+{
+  "@@locale": "en",
+  "appTitle": "Secure Notes",
+  "notesAppBarTitle": "My Secure Notes",
+  "lockNotes": "Lock Notes",
+  "deleteAllNotes": "Delete All Notes",
+  "noNotesFound": "No notes found. Let's add some!",
+  "noteDeleted": "{title} deleted",
+  "@noteDeleted": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "deleteAllDialogTitle": "Delete All?",
+  "deleteAllDialogMessage": "This will permanently remove all your secure notes.",
+  "cancel": "Cancel",
+  "deleteAll": "Delete All",
+  "editNoteTitle": "Edit Note",
+  "newNoteTitle": "New Note",
+  "titleFieldLabel": "Title",
+  "descriptionFieldLabel": "Description",
+  "titleRequiredError": "Please enter a title",
+  "descriptionRequiredError": "Description cannot be empty",
+  "saveNote": "Save Note",
+  "updateNote": "Update Note",
+  "secureNotesLocked": "Secure Notes Locked",
+  "authPrompt": "Authenticate with fingerprint or face recognition to continue.",
+  "authenticating": "Authenticating...",
+  "unlockNotes": "Unlock Notes",
+  "sessionLocked": "Session locked. Authenticate to continue.",
+  "authUnavailable": "Biometric authentication is not available on this device.",
+  "authNotEnrolled": "No face or fingerprint biometrics are enrolled on this device.",
+  "authFailedOrCancelled": "Authentication was cancelled or failed. Please try again.",
+  "authPlatformError": "Authentication failed: {details}",
+  "@authPlatformError": {
+    "placeholders": {
+      "details": {}
+    }
+  },
+  "authUnknownError": "Something went wrong during authentication."
+}

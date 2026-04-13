@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'l10n/app_localizations.dart';
 import 'services/database_helper.dart';
 import 'services/auth_service.dart';
 import 'models/note.dart';
-import 'screens/note_form_screen.dart'; // We will create this next
+import 'screens/note_form_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,7 +18,14 @@ class SecureNotesApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Secure Notes',
+      onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF174C4F)),
@@ -38,7 +47,9 @@ class _AuthGateScreenState extends State<AuthGateScreen>
     with WidgetsBindingObserver {
   bool _isAuthenticated = false;
   bool _isAuthenticating = false;
-  String? _errorMessage;
+  AuthFailureReason? _failureReason;
+  String? _failureDetails;
+  bool _showSessionLockedMessage = false;
 
   @override
   void initState() {
@@ -77,7 +88,9 @@ class _AuthGateScreenState extends State<AuthGateScreen>
 
     setState(() {
       _isAuthenticating = true;
-      _errorMessage = null;
+      _failureReason = null;
+      _failureDetails = null;
+      _showSessionLockedMessage = false;
     });
 
     final result = await AuthService.instance.authenticate();
@@ -86,19 +99,47 @@ class _AuthGateScreenState extends State<AuthGateScreen>
     setState(() {
       _isAuthenticated = result.isAuthenticated;
       _isAuthenticating = false;
-      _errorMessage = result.isAuthenticated ? null : result.message;
+      _failureReason = result.failureReason;
+      _failureDetails = result.details;
     });
   }
 
   void _lockNow() {
     setState(() {
       _isAuthenticated = false;
-      _errorMessage = 'Session locked. Authenticate to continue.';
+      _showSessionLockedMessage = true;
+      _failureReason = null;
+      _failureDetails = null;
     });
+  }
+
+  String _resolveAuthMessage(AppLocalizations localizations) {
+    if (_showSessionLockedMessage) return localizations.sessionLocked;
+
+    switch (_failureReason) {
+      case AuthFailureReason.unavailable:
+        return localizations.authUnavailable;
+      case AuthFailureReason.notEnrolled:
+        return localizations.authNotEnrolled;
+      case AuthFailureReason.failedOrCancelled:
+        return localizations.authFailedOrCancelled;
+      case AuthFailureReason.platformError:
+        return localizations.authPlatformError(
+          _failureDetails?.trim().isNotEmpty == true
+              ? _failureDetails!
+              : localizations.authUnknownError,
+        );
+      case AuthFailureReason.unknown:
+        return localizations.authUnknownError;
+      case null:
+        return localizations.authPrompt;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
+
     if (_isAuthenticated) {
       return NotesListScreen(onLockRequested: _lockNow);
     }
@@ -116,15 +157,17 @@ class _AuthGateScreenState extends State<AuthGateScreen>
                 color: Color(0xFF174C4F),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Secure Notes Locked',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              Text(
+                localizations.secureNotesLocked,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 10),
               Text(
-                _errorMessage ??
-                    'Authenticate with fingerprint or face recognition to continue.',
+                _resolveAuthMessage(localizations),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.black87),
               ),
@@ -141,7 +184,9 @@ class _AuthGateScreenState extends State<AuthGateScreen>
                         )
                       : const Icon(Icons.fingerprint),
                   label: Text(
-                    _isAuthenticating ? 'Authenticating...' : 'Unlock Notes',
+                    _isAuthenticating
+                        ? localizations.authenticating
+                        : localizations.unlockNotes,
                   ),
                 ),
               ),
@@ -163,106 +208,134 @@ class NotesListScreen extends StatefulWidget {
 }
 
 class _NotesListScreenState extends State<NotesListScreen> {
-  // Helper to refresh the UI
-  void _refresh() => setState(() {});
+  List<Note> _notes = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNotes();
+  }
+
+  Future<void> _loadNotes() async {
+    final notes = await DatabaseHelper.instance.getAllNotes();
+    if (!mounted) return;
+    setState(() {
+      _notes = notes;
+      _isLoading = false;
+    });
+  }
+
+  Future<void> _removeNote(Note note, BuildContext context) async {
+    final localizations = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    await DatabaseHelper.instance.deleteNote(note.id!);
+    if (!mounted) return;
+    await _loadNotes();
+    messenger.showSnackBar(
+      SnackBar(content: Text(localizations.noteDeleted(note.title))),
+    );
+  }
+
+  Future<void> _reorderNotes(int oldIndex, int newIndex) async {
+    setState(() {
+      if (newIndex > oldIndex) {
+        newIndex -= 1;
+      }
+      final movedNote = _notes.removeAt(oldIndex);
+      _notes.insert(newIndex, movedNote);
+    });
+
+    await DatabaseHelper.instance.updateNotesOrder(_notes);
+    await _loadNotes();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          "My Secure Notes",
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          localizations.notesAppBarTitle,
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
           IconButton(
             icon: const Icon(Icons.lock),
             onPressed: widget.onLockRequested,
-            tooltip: "Lock Notes",
+            tooltip: localizations.lockNotes,
           ),
           IconButton(
             icon: const Icon(Icons.delete_sweep, color: Colors.red),
             onPressed: () => _confirmDeleteAll(context),
-            tooltip: "Delete All Notes",
+            tooltip: localizations.deleteAllNotes,
           ),
         ],
       ),
-      body: FutureBuilder<List<Note>>(
-        future: DatabaseHelper.instance.getAllNotes(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text("No notes found. Let's add some!"));
-          }
-
-          final notes = snapshot.data!;
-
-          return ListView.builder(
-            itemCount: notes.length,
-            itemBuilder: (context, index) {
-              final note = notes[index];
-              return Dismissible(
-                key: Key(note.id.toString()),
-                direction: DismissDirection.endToStart,
-                background: Container(
-                  color: Colors.red,
-                  alignment: Alignment.centerRight,
-                  padding: const EdgeInsets.only(right: 20),
-                  child: const Icon(Icons.delete, color: Colors.white),
-                ),
-                onDismissed: (direction) async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  await DatabaseHelper.instance.deleteNote(note.id!);
-                  if (!mounted) return;
-                  messenger.showSnackBar(
-                    SnackBar(content: Text("${note.title} deleted")),
-                  );
-                },
-                child: Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _notes.isEmpty
+          ? Center(child: Text(localizations.noNotesFound))
+          : ReorderableListView.builder(
+              itemCount: _notes.length,
+              onReorder: _reorderNotes,
+              itemBuilder: (context, index) {
+                final note = _notes[index];
+                return Dismissible(
+                  key: ValueKey('dismiss-${note.id}'),
+                  direction: DismissDirection.endToStart,
+                  background: Container(
+                    color: Colors.red,
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.only(right: 20),
+                    child: const Icon(Icons.delete, color: Colors.white),
                   ),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 30.0, vertical: 7.0),
-                    title: Text(
-                      note.title,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                  onDismissed: (_) => _removeNote(note, context),
+                  child: Card(
+                    key: ValueKey(note.id),
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
                     ),
-                    subtitle: Text(
-                      note.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 7,
+                      ),
+                      title: Text(
+                        note.title,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text(
+                        note.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: const Icon(Icons.drag_handle),
+                      onTap: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => NoteFormScreen(note: note),
+                          ),
+                        );
+                        if (!mounted) return;
+                        _loadNotes();
+                      },
                     ),
-                    onTap: () async {
-                      // Navigate to Edit Mode
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => NoteFormScreen(note: note),
-                        ),
-                      );
-                      if (!mounted) return;
-                      _refresh();
-                    },
                   ),
-                ),
-              );
-            },
-          );
-        },
-      ),
+                );
+              },
+            ),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
-          // Navigate to Create Mode
           await Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => const NoteFormScreen()),
           );
           if (!mounted) return;
-          _refresh();
+          _loadNotes();
         },
         child: const Icon(Icons.add),
       ),
@@ -270,17 +343,17 @@ class _NotesListScreenState extends State<NotesListScreen> {
   }
 
   void _confirmDeleteAll(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text("Delete All?"),
-        content: const Text(
-          "This will permanently remove all your secure notes.",
-        ),
+        title: Text(localizations.deleteAllDialogTitle),
+        content: Text(localizations.deleteAllDialogMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text("Cancel"),
+            child: Text(localizations.cancel),
           ),
           TextButton(
             onPressed: () async {
@@ -289,10 +362,10 @@ class _NotesListScreenState extends State<NotesListScreen> {
               if (!context.mounted) return;
               navigator.pop();
               if (!mounted) return;
-              _refresh();
+              _loadNotes();
             },
-            child: const Text(
-              "Delete All",
+            child: Text(
+              localizations.deleteAll,
               style: TextStyle(color: Colors.red),
             ),
           ),

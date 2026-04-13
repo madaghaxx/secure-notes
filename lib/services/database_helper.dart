@@ -9,7 +9,6 @@ class DatabaseHelper {
   static const _dbVersion = 1;
   static const table = 'notes';
 
-  // Singleton pattern: Only one instance exists
   DatabaseHelper._privateConstructor();
   static final DatabaseHelper instance = DatabaseHelper._privateConstructor();
 
@@ -20,14 +19,12 @@ class DatabaseHelper {
     return _database!;
   }
 
-  // Line 23: Add Future<Database>
   Future<Database> _initDatabase() async {
     Directory documentsDirectory = await getApplicationDocumentsDirectory();
     String path = join(documentsDirectory.path, _dbName);
     return await openDatabase(path, version: _dbVersion, onCreate: _onCreate);
   }
 
-// Line 30: Add Future<void>
   Future<void> _onCreate(Database db, int version) async {
     await db.execute('''
         CREATE TABLE $table (
@@ -39,22 +36,38 @@ class DatabaseHelper {
         ''');
   }
 
-  // --- CRUD Methods ---
-
   Future<int> addNote(Note note) async {
     Database db = await instance.database;
-    return await db.insert(table, note.toMap());
+    final maps = await db.query(table, columns: ['position']);
+    final nextPosition = maps.isEmpty
+        ? 0
+        : maps
+                  .map((entry) => (entry['position'] as int?) ?? 0)
+                  .reduce((a, b) => a > b ? a : b) +
+              1;
+
+    final map = note.toMap();
+    map['position'] = nextPosition;
+    return await db.insert(table, map);
   }
 
   Future<List<Note>> getAllNotes() async {
     Database db = await instance.database;
-    final List<Map<String, dynamic>> maps = await db.query(table, orderBy: "id DESC");
+    final List<Map<String, dynamic>> maps = await db.query(
+      table,
+      orderBy: "position ASC",
+    );
     return List.generate(maps.length, (i) => Note.fromMap(maps[i]));
   }
 
   Future<int> updateNote(Note note) async {
     Database db = await instance.database;
-    return await db.update(table, note.toMap(), where: 'id = ?', whereArgs: [note.id]);
+    return await db.update(
+      table,
+      note.toMap(),
+      where: 'id = ?',
+      whereArgs: [note.id],
+    );
   }
 
   Future<int> deleteNote(int id) async {
@@ -65,5 +78,17 @@ class DatabaseHelper {
   Future<int> deleteAllNotes() async {
     Database db = await instance.database;
     return await db.delete(table);
+  }
+
+  Future<void> updateNotesOrder(List<Note> notes) async {
+    final db = await instance.database;
+    final batch = db.batch();
+
+    for (int i = 0; i < notes.length; i++) {
+      final note = notes[i].copyWith(position: i);
+      batch.update(table, note.toMap(), where: 'id = ?', whereArgs: [note.id]);
+    }
+
+    await batch.commit(noResult: true);
   }
 }

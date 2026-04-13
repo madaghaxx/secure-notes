@@ -1,11 +1,24 @@
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
+enum AuthFailureReason {
+  unavailable,
+  notEnrolled,
+  failedOrCancelled,
+  platformError,
+  unknown,
+}
+
 class AuthResult {
   final bool isAuthenticated;
-  final String? message;
+  final AuthFailureReason? failureReason;
+  final String? details;
 
-  const AuthResult({required this.isAuthenticated, this.message});
+  const AuthResult({
+    required this.isAuthenticated,
+    this.failureReason,
+    this.details,
+  });
 }
 
 class AuthService {
@@ -22,7 +35,7 @@ class AuthService {
       if (!isDeviceSupported || !canCheckBiometrics) {
         return const AuthResult(
           isAuthenticated: false,
-          message: 'Biometric authentication is not available on this device.',
+          failureReason: AuthFailureReason.unavailable,
         );
       }
 
@@ -37,8 +50,7 @@ class AuthService {
       if (!hasFaceOrFingerprint) {
         return const AuthResult(
           isAuthenticated: false,
-          message:
-              'No face or fingerprint biometrics are enrolled on this device.',
+          failureReason: AuthFailureReason.notEnrolled,
         );
       }
 
@@ -55,7 +67,7 @@ class AuthService {
       if (!isAuthenticated) {
         return const AuthResult(
           isAuthenticated: false,
-          message: 'Authentication was cancelled or failed. Please try again.',
+          failureReason: AuthFailureReason.failedOrCancelled,
         );
       }
 
@@ -63,13 +75,13 @@ class AuthService {
     } on PlatformException catch (error) {
       return AuthResult(
         isAuthenticated: false,
-        message:
-            error.message ?? 'Authentication failed due to a platform error.',
+        failureReason: AuthFailureReason.platformError,
+        details: error.message,
       );
     } catch (_) {
       return const AuthResult(
         isAuthenticated: false,
-        message: 'Something went wrong during authentication.',
+        failureReason: AuthFailureReason.unknown,
       );
     }
   }

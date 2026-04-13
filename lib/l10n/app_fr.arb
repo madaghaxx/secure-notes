@@ -1,0 +1,41 @@
+{
+  "@@locale": "fr",
+  "appTitle": "Notes Securisees",
+  "notesAppBarTitle": "Mes Notes Securisees",
+  "lockNotes": "Verrouiller les notes",
+  "deleteAllNotes": "Supprimer toutes les notes",
+  "noNotesFound": "Aucune note trouvee. Ajoutons-en une!",
+  "noteDeleted": "{title} supprimee",
+  "@noteDeleted": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "deleteAllDialogTitle": "Tout supprimer ?",
+  "deleteAllDialogMessage": "Cela supprimera definitivement toutes vos notes securisees.",
+  "cancel": "Annuler",
+  "deleteAll": "Tout supprimer",
+  "editNoteTitle": "Modifier la note",
+  "newNoteTitle": "Nouvelle note",
+  "titleFieldLabel": "Titre",
+  "descriptionFieldLabel": "Description",
+  "titleRequiredError": "Veuillez saisir un titre",
+  "descriptionRequiredError": "La description ne peut pas etre vide",
+  "saveNote": "Enregistrer",
+  "updateNote": "Mettre a jour",
+  "secureNotesLocked": "Notes securisees verrouillees",
+  "authPrompt": "Authentifiez-vous avec l'empreinte ou la reconnaissance faciale pour continuer.",
+  "authenticating": "Authentification...",
+  "unlockNotes": "Deverrouiller les notes",
+  "sessionLocked": "Session verrouillee. Authentifiez-vous pour continuer.",
+  "authUnavailable": "L'authentification biometrique n'est pas disponible sur cet appareil.",
+  "authNotEnrolled": "Aucune empreinte ou reconnaissance faciale n'est configuree sur cet appareil.",
+  "authFailedOrCancelled": "L'authentification a ete annulee ou a echoue. Veuillez reessayer.",
+  "authPlatformError": "Echec de l'authentification : {details}",
+  "@authPlatformError": {
+    "placeholders": {
+      "details": {}
+    }
+  },
+  "authUnknownError": "Une erreur est survenue pendant l'authentification."
+}

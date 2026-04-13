@@ -11,7 +11,6 @@ class Note {
     required this.position,
   });
 
-  // Convert a Note into a Map for the database
   Map<String, dynamic> toMap() {
     return {
       'id': id,
@@ -21,7 +20,6 @@ class Note {
     };
   }
 
-  // Create a Note from a database Map
   factory Note.fromMap(Map<String, dynamic> map) {
     return Note(
       id: map['id'],
@@ -31,7 +29,6 @@ class Note {
     );
   }
 
-  // Helper method to copy a note with changes (useful for updates)
   Note copyWith({int? id, String? title, String? description, int? position}) {
     return Note(
       id: id ?? this.id,
