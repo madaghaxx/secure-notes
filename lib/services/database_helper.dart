@@ -48,7 +48,7 @@ class DatabaseHelper {
 
   Future<List<Note>> getAllNotes() async {
     Database db = await instance.database;
-    final List<Map<String, dynamic>> maps = await db.query(table, orderBy: "position ASC");
+    final List<Map<String, dynamic>> maps = await db.query(table, orderBy: "id DESC");
     return List.generate(maps.length, (i) => Note.fromMap(maps[i]));
   }
 

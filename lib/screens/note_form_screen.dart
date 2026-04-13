@@ -65,29 +65,36 @@ class _NoteFormScreenState extends State<NoteFormScreen> {
             children: [
               TextFormField(
                 initialValue: _title,
-                decoration: const InputDecoration(labelText: "Title", border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: "Title", border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(vertical: 20, horizontal: 17)),
                 validator: (value) => (value == null || value.isEmpty) ? "Please enter a title" : null,
                 onSaved: (value) => _title = value!,
               ),
               const SizedBox(height: 20),
               TextFormField(
                 initialValue: _description,
-                decoration: const InputDecoration(labelText: "Description", border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: "Description", border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(vertical: 10, horizontal: 17)),
                 maxLines: 5,
                 validator: (value) => (value == null || value.isEmpty) ? "Description cannot be empty" : null,
                 onSaved: (value) => _description = value!,
+
               ),
               const Spacer(),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: _saveNote,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF174C4F),
-                    foregroundColor: Colors.white,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 20.0), // Adjust these values as needed
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed: _saveNote,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF174C4F),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8), // Optional: rounds the button corners
+                      ),
+                    ),
+                    child: Text(isEditing ? "Update Note" : "Save Note"),
                   ),
-                  child: Text(isEditing ? "Update Note" : "Save Note"),
                 ),
               ),
             ],

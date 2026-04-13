@@ -226,6 +226,7 @@ class _NotesListScreenState extends State<NotesListScreen> {
                     vertical: 8,
                   ),
                   child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 30.0, vertical: 7.0),
                     title: Text(
                       note.title,
                       style: const TextStyle(fontWeight: FontWeight.bold),
