@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:securenotes/main.dart';
 
 void main() {
-  testWidgets('shows locked screen before authentication', (WidgetTester tester) async {
+  testWidgets('shows locked screen before authentication', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const SecureNotesApp());
     await tester.pump();
 

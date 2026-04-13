@@ -34,7 +34,8 @@ class AuthGateScreen extends StatefulWidget {
   State<AuthGateScreen> createState() => _AuthGateScreenState();
 }
 
-class _AuthGateScreenState extends State<AuthGateScreen> with WidgetsBindingObserver {
+class _AuthGateScreenState extends State<AuthGateScreen>
+    with WidgetsBindingObserver {
   bool _isAuthenticated = false;
   bool _isAuthenticating = false;
   String? _errorMessage;
@@ -64,7 +65,9 @@ class _AuthGateScreenState extends State<AuthGateScreen> with WidgetsBindingObse
       });
     }
 
-    if (state == AppLifecycleState.resumed && !_isAuthenticating && !_isAuthenticated) {
+    if (state == AppLifecycleState.resumed &&
+        !_isAuthenticating &&
+        !_isAuthenticated) {
       _authenticate();
     }
   }
@@ -107,7 +110,11 @@ class _AuthGateScreenState extends State<AuthGateScreen> with WidgetsBindingObse
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.lock_outline_rounded, size: 64, color: Color(0xFF174C4F)),
+              const Icon(
+                Icons.lock_outline_rounded,
+                size: 64,
+                color: Color(0xFF174C4F),
+              ),
               const SizedBox(height: 16),
               const Text(
                 'Secure Notes Locked',
@@ -116,7 +123,8 @@ class _AuthGateScreenState extends State<AuthGateScreen> with WidgetsBindingObse
               ),
               const SizedBox(height: 10),
               Text(
-                _errorMessage ?? 'Authenticate with fingerprint or face recognition to continue.',
+                _errorMessage ??
+                    'Authenticate with fingerprint or face recognition to continue.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.black87),
               ),
@@ -132,7 +140,9 @@ class _AuthGateScreenState extends State<AuthGateScreen> with WidgetsBindingObse
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.fingerprint),
-                  label: Text(_isAuthenticating ? 'Authenticating...' : 'Unlock Notes'),
+                  label: Text(
+                    _isAuthenticating ? 'Authenticating...' : 'Unlock Notes',
+                  ),
                 ),
               ),
             ],
@@ -160,7 +170,10 @@ class _NotesListScreenState extends State<NotesListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text("My Secure Notes", style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(
+          "My Secure Notes",
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.lock),
@@ -208,15 +221,27 @@ class _NotesListScreenState extends State<NotesListScreen> {
                   );
                 },
                 child: Card(
-                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: ListTile(
-                    title: Text(note.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text(note.description, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    title: Text(
+                      note.title,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      note.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     onTap: () async {
                       // Navigate to Edit Mode
                       await Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => NoteFormScreen(note: note)),
+                        MaterialPageRoute(
+                          builder: (context) => NoteFormScreen(note: note),
+                        ),
                       );
                       if (!mounted) return;
                       _refresh();
@@ -248,9 +273,14 @@ class _NotesListScreenState extends State<NotesListScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text("Delete All?"),
-        content: const Text("This will permanently remove all your secure notes."),
+        content: const Text(
+          "This will permanently remove all your secure notes.",
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancel"),
+          ),
           TextButton(
             onPressed: () async {
               final navigator = Navigator.of(context);
@@ -260,7 +290,10 @@ class _NotesListScreenState extends State<NotesListScreen> {
               if (!mounted) return;
               _refresh();
             },
-            child: const Text("Delete All", style: TextStyle(color: Colors.red)),
+            child: const Text(
+              "Delete All",
+              style: TextStyle(color: Colors.red),
+            ),
           ),
         ],
       ),

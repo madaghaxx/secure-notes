@@ -26,8 +26,10 @@ class AuthService {
         );
       }
 
-      final availableBiometrics = await _localAuthentication.getAvailableBiometrics();
-      final hasFaceOrFingerprint = availableBiometrics.contains(BiometricType.face) ||
+      final availableBiometrics = await _localAuthentication
+          .getAvailableBiometrics();
+      final hasFaceOrFingerprint =
+          availableBiometrics.contains(BiometricType.face) ||
           availableBiometrics.contains(BiometricType.fingerprint) ||
           availableBiometrics.contains(BiometricType.strong) ||
           availableBiometrics.contains(BiometricType.weak);
@@ -35,7 +37,8 @@ class AuthService {
       if (!hasFaceOrFingerprint) {
         return const AuthResult(
           isAuthenticated: false,
-          message: 'No face or fingerprint biometrics are enrolled on this device.',
+          message:
+              'No face or fingerprint biometrics are enrolled on this device.',
         );
       }
 
@@ -60,7 +63,8 @@ class AuthService {
     } on PlatformException catch (error) {
       return AuthResult(
         isAuthenticated: false,
-        message: error.message ?? 'Authentication failed due to a platform error.',
+        message:
+            error.message ?? 'Authentication failed due to a platform error.',
       );
     } catch (_) {
       return const AuthResult(
