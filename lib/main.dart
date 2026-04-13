@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'services/database_helper.dart';
+import 'models/note.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized(); // Required for native plugins like sqflite
   runApp(const SecureNotesApp());
 }
 
@@ -16,26 +19,32 @@ class SecureNotesApp extends StatelessWidget {
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF174C4F),
-          brightness: Brightness.light,
         ),
         scaffoldBackgroundColor: const Color(0xFFF4F7F7),
-        textTheme: const TextTheme(
-          displaySmall: TextStyle(
-            fontSize: 34,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF102A2C),
-          ),
-          titleLarge: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF102A2C),
-          ),
-          bodyMedium: TextStyle(
-            fontSize: 15,
-            height: 1.45,
-            color: Color(0xFF3D4E50),
-          ),
-        ),
+      ),
+      home: const NotesListScreen(),
+    );
+  }
+}
+
+class NotesListScreen extends StatelessWidget {
+  const NotesListScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("My Secure Notes")),
+      body: const Center(child: Text("Notes will appear here")),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () async {
+          // Quick Test: Add a dummy note
+          await DatabaseHelper.instance.addNote(Note(
+            title: "New Note",
+            description: "Persistence check",
+            position: 1,
+          ));
+        },
+        child: const Icon(Icons.add),
       ),
     );
   }

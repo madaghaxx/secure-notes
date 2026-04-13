@@ -3,7 +3,7 @@ SECURE NOTES - 4 HOUR MVP TODO
 GOAL
 Build a working Secure Notes app that can create, edit, delete, and persist notes locally, with biometric access and basic localization.
 
-1. SETUP AND DEPENDENCIES  (20-30 min)
+1. SETUP AND DEPENDENCIES  (20-30 min) 
   Add these packages:
   sqflite
   path_provider
